@@ -1,41 +1,20 @@
+<div align="center">
+
 # Cognivault
 
-### AI-Powered Multi-Project Document Analysis Platform
+**Upload a PDF, ask a question in plain English, and get an answer based on what the document says.**
 
-Cognivault is an AI-powered multi-project document analysis platform that allows users to organize documents by project and ask natural-language questions over their uploaded content. The system uses a Node.js application backend and a Python/FastAPI AI service to process documents, generate embeddings, retrieve relevant content using vector search, and generate responses with an LLM.
+[How it works](#rag-pipeline) &nbsp;·&nbsp; [Run it locally](#installation--running-locally) &nbsp;·&nbsp; [Design notes](docs/DESIGN_NOTES.md)
 
-![GitHub repo size](https://img.shields.io/github/repo-size/nitin-code6/cognivault)
-![GitHub top language](https://img.shields.io/github/languages/top/nitin-code6/cognivault)
+![React](https://img.shields.io/badge/React-20232a?logo=react) ![Express](https://img.shields.io/badge/Express-000?logo=express) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![pgvector](https://img.shields.io/badge/PostgreSQL_+_pgvector-336791?logo=postgresql&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-4285f4?logo=googlegemini&logoColor=white)
 
-**GitHub Repository**: [https://github.com/nitin-code6/cognivault.git](https://github.com/nitin-code6/cognivault.git)
+<img src="docs/images/chat.png" width="900" alt="Cognivault chat screen with a PDF upload panel" />
 
----
+</div>
 
-## Table of Contents
-- [Project Overview](#project-overview)
-- [Problem Statement](#problem-statement)
-- [Solution](#solution)
-- [Project Status](#project-status)
-- [Key Features](#key-features)
-- [Technology Stack](#technology-stack)
-- [Why This Tech Stack?](#why-this-tech-stack)
-- [System Architecture](#system-architecture)
-- [RAG Pipeline](#rag-pipeline)
-- [Agentic Routing](#agentic-routing)
-- [Document Ingestion](#document-ingestion)
-- [Environment Variables](#environment-variables)
-- [Installation & Running Locally](#installation--running-locally)
-- [API Documentation](#api-documentation)
-- [Limitations](#limitations)
-- [Interview Reference](#interview-reference)
+Finding one answer in a long report by hand is slow, and sending the whole report to an AI model is costly. Cognivault splits each PDF into small pieces, finds the three that best match your question, and gives only those to the model.
 
----
-
-## Project Overview
-
-Information is often distributed across various documents within an organization. Keyword search can make semantic questions difficult to answer, and sending entire documents to an LLM can increase context size and token usage unnecessarily. 
-
-Cognivault provides an interface for users to upload PDF documents and query them. It utilizes Retrieval-Augmented Generation (RAG) to fetch only the most relevant document chunks to ground the LLM's response, reducing the amount of document content sent to the LLM compared with passing an entire document.
+Before searching, it also decides **whether** it needs to: a document question goes to search, an employee lookup goes to a function, and a greeting is simply answered.
 
 ---
 
@@ -160,15 +139,6 @@ Retrieval-Augmented Generation (RAG) combines information retrieval with languag
 5. **Prompt**: The chunks and conversation history are combined into a prompt.
 6. **LLM**: `gemini-2.5-flash` generates a response grounded in the provided context.
 
-### RAG vs Fine-Tuning
-
-| RAG | Fine-Tuning |
-|-----|-------------|
-| Retrieves external knowledge | Changes model behavior |
-| Good for frequently changing documents | Useful for behavior/style/task adaptation |
-| Knowledge remains outside model | Knowledge may be encoded during training |
-| Requires retrieval pipeline | Requires training/fine-tuning pipeline |
-
 ---
 
 ## Agentic Routing
@@ -214,11 +184,17 @@ The easiest way to run the platform is via Docker.
    cd cognivault
    ```
 2. Create and configure your `.env` file.
-3. Start the cluster:
+3. Start the database and turn on its vector extension. This is needed only the first time:
+   ```bash
+   docker-compose up -d db
+   docker-compose exec db psql -U user -d cognivault -c "CREATE EXTENSION IF NOT EXISTS vector;"
+   ```
+   If the second command says the database is still starting, wait a few seconds and run it again.
+4. Start everything:
    ```bash
    docker-compose up --build
    ```
-4. Access the UI at `http://localhost:5173`.
+5. Open the app at `http://localhost:5173`.
 
 ---
 
@@ -252,27 +228,8 @@ The easiest way to run the platform is via Docker.
 
 ---
 
-## Interview Reference
+## Author
 
-### How I Explain Cognivault
+**Nitin Kumar** · [GitHub](https://github.com/nitin-code6) · [LinkedIn](https://linkedin.com/in/nitbit07) · [Email](mailto:nitbit710@gmail.com)
 
-"I built Cognivault as a multi-project document analysis platform using a React frontend, Node.js application backend, and Python/FastAPI AI service. Documents are processed into fixed-size chunks, converted into embeddings, and stored in PostgreSQL using pgvector for vector retrieval. When a user asks a question, an LLM-based router decides whether to search the knowledge base. If RAG is selected, the system retrieves the top 3 relevant document contexts via cosine similarity and provides them to Gemini to generate a grounded response. I separated the application and AI services so that the general backend logic and security guardrails remain independent from the Python-based GenAI pipeline."
-
-### Common Interview Questions
-
-1. **Why RAG instead of fine-tuning?**
-   RAG keeps the knowledge external, meaning documents can be updated or deleted from the database instantly without retraining the model. It also reduces hallucinations by explicitly injecting context into the prompt.
-2. **Why use embeddings?**
-   Embeddings convert text into numerical vectors that capture semantic meaning. This allows the system to find conceptually relevant information even if the exact keywords don't match.
-3. **Why pgvector?**
-   It allows vector similarity search to be performed directly within PostgreSQL, preventing the need to deploy and manage a separate dedicated vector database for early-stage development.
-4. **Why Node + Python?**
-   Node.js handles asynchronous I/O and web traffic efficiently, acting as a gateway and security layer. Python provides direct access to native GenAI libraries, `PyPDF2`, and data science tooling.
-5. **How does chunking work?**
-   Documents are split into 500-character segments with a 50-character overlap. The overlap ensures context isn't lost if a sentence is split across two chunks.
-6. **What does top-k mean?**
-   Top-k refers to the number of closest vector matches retrieved from the database during a similarity search (in this implementation, k=3).
-7. **How is prompt injection handled?**
-   The Node.js gateway inspects the incoming request array for known malicious patterns before forwarding it to the AI service, providing an initial layer of defense.
-8. **What happens if the AI service fails?**
-   The Node.js backend catches the timeout or 500 error and returns a graceful error message to the frontend without crashing the application layer.
+Released under the [MIT License](LICENSE).
